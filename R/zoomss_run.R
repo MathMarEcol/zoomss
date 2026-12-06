@@ -115,6 +115,13 @@ zoomss_run <- function(model){
   # Temporary Matrices that get updated each time step some of these saved for output
   N <- matrix(model$N[1,,], nrow = ngrps, ncol = ngrid) # Abundances of functional groups, dim 1 = groups, dim 2 = size classes
 
+  # Lower boundary of the smallest group(s): their first size class is never solved for, and
+  # zoomss_setup() sets it as a continuation of the phytoplankton spectrum at the first time step.
+  # Keep it following the current spectrum, so it changes with chlorophyll (unchanged if constant).
+  bnd <- cbind(which(W0 == min(W0)), curr_min_size[W0 == min(W0)])
+  N_bnd0 <- N[bnd]
+  a_bnd0 <- 10^(phyto_int[1]) * w[1]^(phyto_slope[1] + 1)
+
   pb <- progress::progress_bar$new(
     format = "ZooMSS Time Loop [:bar] :percent eta: :eta elapsed: :elapsed",
     total = itimemax,
@@ -133,6 +140,7 @@ zoomss_run <- function(model){
 
     # Update phytoplankton abundance spectrum with current environmental parameters
     model$nPP <- 10^(current_phyto_int)*(param$w_phyto^(current_phyto_slope))
+    N[bnd] <- N_bnd0 * (10^(current_phyto_int) * w[1]^(current_phyto_slope + 1) / a_bnd0)
 
     # Update temperature effects matrix for all groups based on current SST
     # Temperature affects feeding rates, growth, and mortality
